@@ -48,6 +48,7 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
     return false unless hiera
 
     @data_dirs ||= hiera['hierarchy'].map { |h| hiera_datadir(h) }.uniq
+    # Match a data directory at the path start or after '/', allowing './'.
     path.match?(%r{(?:^|/)\.?/?(?:#{Regexp.union(@data_dirs)})/})
   end
 
@@ -60,7 +61,9 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
         next if level.nil? || level.empty?
 
         level = File.join(path_datadir, level)
+        # Extract the names inside %{...} placeholders.
         fields = level.scan(/%\{([^}]+)\}/).flatten.map { |placeholder| puppetdb_field(placeholder) }
+        # Replace escaped placeholders with captures for non-empty path values.
         escaped_level = Regexp.escape(level).gsub(/%\\\{[^}]+\\\}/, '(.+)')
         patterns << { regex: Regexp.new(escaped_level), fields: fields }
       end
@@ -70,13 +73,16 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
   end
 
   def puppetdb_field(placeholder)
+    # Remove a leading Puppet top-scope prefix.
     name = placeholder.sub(/^::/, '')
 
     case name
     when 'certname', 'clientcert', 'fqdn', 'trusted.certname'
       'certname'
+    # Capture the complete fact name after 'facts.' or 'server_facts.'.
     when /\A(?:facts|server_facts)\.(.+)\z/
       ['fact', Regexp.last_match(1)]
+    # Match names starting with 'trusted.'.
     when /\Atrusted\./
       # Other trusted fields cannot be queried reliably through PuppetDB.
       nil
