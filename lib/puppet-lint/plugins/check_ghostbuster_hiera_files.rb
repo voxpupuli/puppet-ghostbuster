@@ -49,6 +49,8 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
 
     @data_dirs ||= hiera['hierarchy'].map { |h| hiera_datadir(h) }.uniq
     # Match a data directory at the path start or after '/'.
+    # Regexp.union combines directory alternatives and escapes special characters.
+    # Example: ['data', 'private.d'] becomes /data|private\.d/.
     path.match?(%r{(?:^|/)#{Regexp.union(@data_dirs)}/})
   end
 
