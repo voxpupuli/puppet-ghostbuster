@@ -48,8 +48,8 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
     return false unless hiera
 
     @data_dirs ||= hiera['hierarchy'].map { |h| hiera_datadir(h) }.uniq
-    # Match a data directory at the path start or after '/', allowing './'.
-    path.match?(%r{(?:^|/)\.?/?(?:#{Regexp.union(@data_dirs)})/})
+    # Match a data directory at the path start or after '/'.
+    path.match?(%r{(?:^|/)#{Regexp.union(@data_dirs)}/})
   end
 
   def hiera_patterns
