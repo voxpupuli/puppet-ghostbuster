@@ -50,8 +50,8 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
     @data_dirs ||= hiera['hierarchy'].map { |h| hiera_datadir(h) }.uniq
     # Match a data directory at the path start or after '/'.
     # Regexp.union combines directory alternatives and escapes special characters.
-    # Example: ['data', 'private.d'] becomes /data|private\.d/.
-    path.match?(%r{(?:^|/)#{Regexp.union(@data_dirs)}/})
+    # Example: ['data', 'private.d'] becomes %r{data|private\.d}.
+    path.match?(%r{(^|/)#{Regexp.union(@data_dirs)}/})
   end
 
   def hiera_patterns
@@ -63,10 +63,15 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
         next if level.nil? || level.empty?
 
         level = File.join(path_datadir, level)
+
         # Extract the names inside %{...} placeholders.
+        # Example: 'data/%{trusted.certname}/%{facts.os}.yaml' becomes ['certname', ['fact', 'os']].
         fields = level.scan(/%\{([^}]+)\}/).flatten.map { |placeholder| puppetdb_field(placeholder) }
+
         # Replace escaped placeholders with captures for non-empty path values.
+        # Example: 'data/%{trusted.certname}.yaml' becomes the regex source 'data/(.+)\.yaml'.
         escaped_level = Regexp.escape(level).gsub(/%\\\{[^}]+\\\}/, '(.+)')
+
         patterns << { regex: Regexp.new(escaped_level), fields: fields }
       end
     end
@@ -82,6 +87,7 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
     when 'certname', 'clientcert', 'fqdn', 'trusted.certname'
       'certname'
     # Capture the complete fact name after 'facts.' or 'server_facts.'.
+    # Example: 'facts.os' becomes ['fact', 'os']; 'server_facts.environment' becomes ['fact', 'environment'].
     when /\A(?:facts|server_facts)\.(.+)\z/
       ['fact', Regexp.last_match(1)]
     # Match names starting with 'trusted.'.
@@ -105,6 +111,8 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
   end
 
   def check
+    # Provides the path of the file being analysed as it was provided to puppet-lint to the check plugins.
+    # path() is a method
     return unless path_in_datadirs?(path) && hiera_data_file?(path)
 
     puppetdb = PuppetGhostbuster::PuppetDB.new
