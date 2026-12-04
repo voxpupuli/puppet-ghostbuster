@@ -2,9 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.2.0](https://github.com/voxpupuli/puppet-ghostbuster/tree/2.2.0) (2026-10-08)
+## [2.3.0](https://github.com/voxpupuli/puppet-ghostbuster/tree/2.3.0) (2026-12-04)
 
-[Full Changelog](https://github.com/voxpupuli/puppet-ghostbuster/compare/v2.1.0...2.2.0)
+[Full Changelog](https://github.com/voxpupuli/puppet-ghostbuster/compare/v2.2.0...2.3.0)
+
+**Implemented enhancements:**
+
+- support check\_ghostbuster\_files for directories with recurse = 'remote' [\#97](https://github.com/voxpupuli/puppet-ghostbuster/pull/97) ([batmac](https://github.com/batmac))
+
+**Fixed bugs:**
+
+- fix: detect unused Hiera files with puppet-lint 5.1 [\#133](https://github.com/voxpupuli/puppet-ghostbuster/pull/133) ([rwaffen](https://github.com/rwaffen))
+
+## [v2.2.0](https://github.com/voxpupuli/puppet-ghostbuster/tree/v2.2.0) (2026-10-08)
+
+[Full Changelog](https://github.com/voxpupuli/puppet-ghostbuster/compare/v2.1.0...v2.2.0)
 
 **Implemented enhancements:**
 
