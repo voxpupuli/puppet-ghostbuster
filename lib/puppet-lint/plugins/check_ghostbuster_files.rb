@@ -17,7 +17,7 @@ end
 
 PuppetLint.new_check(:ghostbuster_files) do
   def manifests
-    Dir.glob('./**/manifests/**/*.pp')
+    PuppetGhostbuster::Util.manifests
   end
 
   def check

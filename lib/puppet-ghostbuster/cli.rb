@@ -64,13 +64,21 @@ class PuppetGhostbuster
                                    ])
       return linter.run if options[:check] == 'hiera_files'
 
-      Dir.chdir(data_dir) { linter.run }
+      run_in_environment(linter, data_dir)
     rescue OptionParser::ParseError, ArgumentError, RegexpError, SystemCallError, Psych::Exception => e
       warn "ghostbuster: #{e.message}"
       1
     end
 
     private
+
+    def run_in_environment(linter, root)
+      previous_root = PuppetLint.configuration.ghostbuster_environment_root
+      PuppetLint.configuration.ghostbuster_environment_root = root
+      Dir.chdir(root) { linter.run }
+    ensure
+      PuppetLint.configuration.ghostbuster_environment_root = previous_root
+    end
 
     def configure_hiera(file)
       hiera_file = file || ENV.fetch('HIERA_YAML_PATH', nil) ||

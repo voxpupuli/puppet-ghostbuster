@@ -16,11 +16,11 @@ end
 
 PuppetLint.new_check(:ghostbuster_functions) do
   def manifests
-    Dir.glob('./**/manifests/**/*.pp')
+    PuppetGhostbuster::Util.manifests
   end
 
   def templates
-    Dir.glob('./**/templates/**/*').select { |f| File.file? f }
+    PuppetGhostbuster::Util.templates
   end
 
   def check
