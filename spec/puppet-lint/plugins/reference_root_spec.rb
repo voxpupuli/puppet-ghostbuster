@@ -13,6 +13,7 @@ usage_variants = [true, false]
   ['functions', 'lib/puppet/parser/functions/test.rb', '', 'manifests/init.pp', '$value = test()'],
   ['functions', 'lib/puppet/parser/functions/test.rb', '', 'templates/reference.erb', '<%= scope.function_test([]) %>'],
   ['templates', 'templates/test.erb', 'content', 'manifests/init.pp', "$value = template('foo/test.erb')"],
+  ['templates', 'templates/test.epp', 'content', 'manifests/init.pp', "$value = epp('foo/test.epp')"],
   ['templates', 'templates/test.erb', 'content', 'templates/reference.erb', "<%= scope.function_template(['foo/test.erb']) %>"],
 ].each do |check, target, content, reference, usage|
   describe "ghostbuster_#{check}" do
@@ -38,7 +39,7 @@ usage_variants = [true, false]
     end
 
     usage_variants.each do |used|
-      it "#{used ? 'finds' : 'ignores'} #{reference} references #{used ? 'inside' : 'outside'} the selected environment" do
+      it "#{used ? 'finds' : 'ignores'} #{reference} references to #{target} #{used ? 'inside' : 'outside'} the selected environment" do
         file = File.join(used ? environment : elsewhere, 'modules/foo', reference)
         FileUtils.mkdir_p(File.dirname(file))
         File.write(file, usage)

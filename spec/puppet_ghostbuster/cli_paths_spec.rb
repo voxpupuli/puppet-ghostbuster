@@ -56,18 +56,19 @@ describe PuppetGhostbuster::CLI do
 
   path_variants = [false, true].repeated_permutation(3).to_a
 
-  {
-    'classes' => ['modules/foo/manifests/init.pp', 'class foo {}', 'class unused {}', 'Class Unused'],
-    'defines' => ['modules/foo/manifests/init.pp', 'define bar::foo() {}', 'define unused() {}', 'Define Unused'],
-    'facts' => ['modules/foo/lib/facter/test.rb', 'Facter.add(:bar) {}', 'Facter.add(:unused) {}', 'Fact unused'],
-    'files' => ['modules/foo/files/test.yaml', "---\nkey: value\n", "---\nkey: value\n", 'File foo/test.yaml'],
-    'functions' => ['modules/foo/lib/puppet/parser/functions/test.rb', '# function', '# function', 'Function test'],
-    'hiera_files' => ['data/nodes/bar.example.com.yaml', "---\nkey: value\n", "---\nkey: value\n", 'Hiera File'],
-    'templates' => ['modules/foo/templates/test.erb', 'template', 'template', 'Template foo/test.erb'],
-    'types' => ['modules/foo/lib/puppet/type/test.rb', '# type', '# type', 'Type Test'],
-  }.each do |check, (path, used_content, unused_content, message)|
+  [
+    ['classes', 'modules/foo/manifests/init.pp', 'class foo {}', 'class unused {}', 'Class Unused'],
+    ['defines', 'modules/foo/manifests/init.pp', 'define bar::foo() {}', 'define unused() {}', 'Define Unused'],
+    ['facts', 'modules/foo/lib/facter/test.rb', 'Facter.add(:bar) {}', 'Facter.add(:unused) {}', 'Fact unused'],
+    ['files', 'modules/foo/files/test.yaml', "---\nkey: value\n", "---\nkey: value\n", 'File foo/test.yaml'],
+    ['functions', 'modules/foo/lib/puppet/parser/functions/test.rb', '# function', '# function', 'Function test'],
+    ['hiera_files', 'data/nodes/bar.example.com.yaml', "---\nkey: value\n", "---\nkey: value\n", 'Hiera File'],
+    ['templates', 'modules/foo/templates/test.erb', 'template', 'template', 'Template foo/test.erb'],
+    ['templates', 'modules/foo/templates/test.epp', 'template', 'template', 'Template foo/test.epp'],
+    ['types', 'modules/foo/lib/puppet/type/test.rb', '# type', '# type', 'Type Test'],
+  ].each do |check, path, used_content, unused_content, message|
     path_variants.each do |used, absolute, outside|
-      context "when checking #{check}, #{used ? 'used' : 'unused'}, #{absolute ? 'absolute' : 'relative'}, #{outside ? 'another directory' : 'environment directory'}" do
+      context "when checking #{check} (#{path}), #{used ? 'used' : 'unused'}, #{absolute ? 'absolute' : 'relative'}, #{outside ? 'another directory' : 'environment directory'}" do
         let(:hiera_file) { File.join(environment, 'hiera.yaml') }
         let(:args) do
           data_dir = (check == 'hiera_files') ? File.join(environment, 'data') : environment
@@ -92,7 +93,7 @@ describe PuppetGhostbuster::CLI do
 
           manifest = File.join(environment, 'modules/foo/manifests/references.pp')
           FileUtils.mkdir_p(File.dirname(manifest))
-          File.write(manifest, used ? "$fact = $::bar\n$content = file('foo/test.yaml')\n$content = template('foo/test.erb')\n$value = test()\n" : '')
+          File.write(manifest, used ? "$fact = $::bar\n$content = file('foo/test.yaml')\n$content = template('foo/test.erb')\n$content = epp('foo/test.epp')\n$value = test()\n" : '')
 
           # Keep PuppetDB deterministic while exercising the real check and CLI.
           allow(PuppetGhostbuster::PuppetDB).to receive_messages(resources: used ? ['Bar::Foo', 'Test'] : [], classes: used ? ['Foo'] : [])
