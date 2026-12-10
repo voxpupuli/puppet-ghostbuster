@@ -21,6 +21,53 @@ Supports OpenVox 8 and 9 with Ruby 3.2 or newer.
 Usage
 -----
 
+Select a check with `--check NAME` and a directory with `--data-dir DIR`.
+For example, to check Hiera data files recursively:
+
+```shell
+bundle exec ghostbuster --check hiera_files \
+  --hiera-file /path/to/environment/hiera.yaml \
+  --data-dir /path/to/environment/data
+```
+
+The command selects `.yaml`, `.yml` and `.eyaml` files and runs only `ghostbuster_hiera_files`.
+`--hiera-file` overrides `HIERA_YAML_PATH`; without either, the usual Hiera configuration search applies.
+`--data-dir` selects the files to scan; it does not override the `datadir` settings in the Hiera configuration.
+The selected files must match those settings, and dynamic `datadir` placeholders must already be resolved.
+Paths passed on the command line are relative to the current working directory or absolute.
+Exit status is `0` for no findings and `1` for findings or an error, including a directory without files matching the selected check.
+Use `ghostbuster --help` to display the available options.
+
+Use `--exclude PATTERN` to exclude paths matching a Ruby regular expression, relative to `--data-dir`.
+For example, `--exclude 'archive|scratch'` excludes paths containing either name, including their directory contents.
+Use `--exclude '(^|/)(archive|scratch)/'` to match only those directory names rather than substrings.
+Use `--exclude '^nodes/test-.*\.yaml$'` to exclude matching YAML files under `nodes/`.
+Quote patterns to prevent shell interpretation; pass the expression without enclosing `/` delimiters.
+Exclusions apply to check targets; checks may still read excluded files when searching for references.
+If no files remain after exclusion, the command returns exit status `1`.
+
+For other checks, pass the Puppet environment root as `--data-dir`:
+
+```shell
+bundle exec ghostbuster --check classes --data-dir /path/to/environment
+bundle exec ghostbuster --check templates --data-dir /path/to/environment
+```
+
+These checks run from that environment root so reference searches include its manifests and templates.
+They do not require a Hiera configuration.
+
+| Check | Selected files below `--data-dir` |
+| --- | --- |
+| `classes`, `defines` | `**/manifests/**/*.pp` |
+| `facts` | `**/lib/facter/**/*.rb` |
+| `files` | `**/files/**/*` |
+| `functions` | `**/lib/puppet/parser/functions/*.rb` |
+| `hiera_files` | `**/*.{yaml,yml,eyaml}` |
+| `templates` | `**/templates/**/*.{erb,epp}` |
+| `types` | `**/lib/puppet/type/*.rb` |
+
+To run the existing puppet-lint plugins directly:
+
 ```shell
 $ find . -type f -exec puppet-lint --only-checks ghostbuster_classes,ghostbuster_defines,ghostbuster_facts,ghostbuster_files,ghostbuster_functions,ghostbuster_hiera_files,ghostbuster_templates,ghostbuster_types {} \+
 ```
