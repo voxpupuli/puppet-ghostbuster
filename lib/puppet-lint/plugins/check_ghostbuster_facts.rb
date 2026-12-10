@@ -24,6 +24,7 @@ PuppetLint.new_check(:ghostbuster_facts) do
   end
 
   def check
+    path = PuppetGhostbuster::Util.absolute_path(self.path)
     m = path.match(%r{.*/([^/]+)/lib/facter/(.+)$})
     return if m.nil?
 

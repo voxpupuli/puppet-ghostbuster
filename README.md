@@ -33,6 +33,7 @@ bundle exec ghostbuster --check hiera_files \
 The command selects `.yaml`, `.yml` and `.eyaml` files and runs only `ghostbuster_hiera_files`.
 `--hiera-file` overrides `HIERA_YAML_PATH`; without either, the usual Hiera configuration search applies.
 `--data-dir` selects the files to scan; it does not override the `datadir` settings in the Hiera configuration.
+Relative Hiera `datadir` settings are resolved against the directory containing `hiera.yaml`.
 The selected files must match those settings, and dynamic `datadir` placeholders must already be resolved.
 Paths passed on the command line are relative to the current working directory or absolute.
 Exit status is `0` for no findings and `1` for findings or an error, including a directory without files matching the selected check.
@@ -54,8 +55,10 @@ bundle exec ghostbuster --check templates --data-dir /path/to/environment
 ```
 
 Manifest and template reference searches use the selected environment root, independently of the caller's working directory.
-The CLI restores the previous reference root after each run.
+All checks normalize input paths to absolute paths against this root; `.` and `..` components are resolved.
+The CLI keeps the working directory unchanged and restores the previous reference root after each run.
 When using the checks directly through Ruby, set `PuppetLint.configuration.ghostbuster_environment_root` to an absolute path.
+Relative input paths are interpreted against this root; absolute input paths are also accepted.
 Without an explicit root, direct puppet-lint usage continues to search from the current working directory.
 They do not require a Hiera configuration.
 
