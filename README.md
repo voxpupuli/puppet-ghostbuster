@@ -21,6 +21,45 @@ Supports OpenVox 8 and 9 with Ruby 3.2 or newer.
 Usage
 -----
 
+Select a check with `--check NAME` and a directory with `--data-dir DIR`.
+For example, to check Hiera data files recursively:
+
+```shell
+bundle exec ghostbuster --check hiera_files \
+  --hiera-file /path/to/environment/hiera.yaml \
+  --data-dir /path/to/environment/data
+```
+
+The command selects `.yaml`, `.yml` and `.eyaml` files and runs only `ghostbuster_hiera_files`.
+`--hiera-file` overrides `HIERA_YAML_PATH`; without either, the usual Hiera configuration search applies.
+`--data-dir` selects the files to scan; it does not override the `datadir` settings in the Hiera configuration.
+The selected files must match those settings, and dynamic `datadir` placeholders must already be resolved.
+Paths passed on the command line are relative to the current working directory or absolute.
+Exit status is `0` for no findings and `1` for findings or an error, including a directory without files matching the selected check.
+Use `ghostbuster --help` to display the available options.
+
+For other checks, pass the Puppet environment root as `--data-dir`:
+
+```shell
+bundle exec ghostbuster --check classes --data-dir /path/to/environment
+bundle exec ghostbuster --check templates --data-dir /path/to/environment
+```
+
+These checks run from that environment root so reference searches include its manifests and templates.
+They do not require a Hiera configuration.
+
+| Check | Selected files below `--data-dir` |
+| --- | --- |
+| `classes`, `defines` | `**/manifests/**/*.pp` |
+| `facts` | `**/lib/facter/**/*.rb` |
+| `files` | `**/files/**/*` |
+| `functions` | `**/lib/puppet/parser/functions/*.rb` |
+| `hiera_files` | `**/*.{yaml,yml,eyaml}` |
+| `templates` | `**/templates/**/*.{erb,epp}` |
+| `types` | `**/lib/puppet/type/*.rb` |
+
+To run the existing puppet-lint plugins directly:
+
 ```shell
 $ find . -type f -exec puppet-lint --only-checks ghostbuster_classes,ghostbuster_defines,ghostbuster_facts,ghostbuster_files,ghostbuster_functions,ghostbuster_hiera_files,ghostbuster_templates,ghostbuster_types {} \+
 ```
