@@ -2,9 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.3.0](https://github.com/voxpupuli/puppet-ghostbuster/tree/2.3.0) (2026-12-04)
+## [2.4.0](https://github.com/voxpupuli/puppet-ghostbuster/tree/2.4.0) (2026-12-10)
 
-[Full Changelog](https://github.com/voxpupuli/puppet-ghostbuster/compare/v2.2.0...2.3.0)
+[Full Changelog](https://github.com/voxpupuli/puppet-ghostbuster/compare/v2.3.0...2.4.0)
+
+**Implemented enhancements:**
+
+- feat: add bin/ghostbuster as executable to get away from the find hassle [\#135](https://github.com/voxpupuli/puppet-ghostbuster/pull/135) ([rwaffen](https://github.com/rwaffen))
+
+## [v2.3.0](https://github.com/voxpupuli/puppet-ghostbuster/tree/v2.3.0) (2026-12-04)
+
+[Full Changelog](https://github.com/voxpupuli/puppet-ghostbuster/compare/v2.2.0...v2.3.0)
 
 **Implemented enhancements:**
 
