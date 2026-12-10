@@ -38,6 +38,14 @@ Paths passed on the command line are relative to the current working directory o
 Exit status is `0` for no findings and `1` for findings or an error, including a directory without files matching the selected check.
 Use `ghostbuster --help` to display the available options.
 
+Use `--exclude PATTERN` to exclude paths matching a Ruby regular expression, relative to `--data-dir`.
+For example, `--exclude 'archive|scratch'` excludes paths containing either name, including their directory contents.
+Use `--exclude '(^|/)(archive|scratch)/'` to match only those directory names rather than substrings.
+Use `--exclude '^nodes/test-.*\.yaml$'` to exclude matching YAML files under `nodes/`.
+Quote patterns to prevent shell interpretation; pass the expression without enclosing `/` delimiters.
+Exclusions apply to check targets; checks may still read excluded files when searching for references.
+If no files remain after exclusion, the command returns exit status `1`.
+
 For other checks, pass the Puppet environment root as `--data-dir`:
 
 ```shell

@@ -27,6 +27,7 @@ class PuppetGhostbuster
         opts.on('--check NAME', CHECKS.keys, "Check to run: #{CHECKS.keys.join(', ')}") { |check| options[:check] = check }
         opts.on('--hiera-file FILE', 'Hiera configuration (overrides HIERA_YAML_PATH)') { |file| options[:hiera_file] = file }
         opts.on('--data-dir DIR', 'Hiera data directory or Puppet environment root') { |dir| options[:data_dir] = dir }
+        opts.on('--exclude PATTERN', 'Exclude paths relative to --data-dir matching this regexp') { |pattern| options[:exclude] = Regexp.new(pattern) }
         opts.on('-h', '--help', 'Show this help') do
           puts opts
           return 0
@@ -44,6 +45,7 @@ class PuppetGhostbuster
 
       files = Dir.glob(CHECKS.fetch(options[:check]), File::FNM_DOTMATCH, base: data_dir)
                  .select { |file| File.file?(File.join(data_dir, file)) }.sort
+      files.reject! { |file| options[:exclude].match?(file) } if options[:exclude]
       raise ArgumentError, "No files for #{options[:check]} found in #{data_dir}" if files.empty?
 
       # Preserve Hiera datadir prefixes; other checks expect paths relative to the environment root starting with './'.
@@ -63,7 +65,7 @@ class PuppetGhostbuster
       return linter.run if options[:check] == 'hiera_files'
 
       Dir.chdir(data_dir) { linter.run }
-    rescue OptionParser::ParseError, ArgumentError, SystemCallError, Psych::Exception => e
+    rescue OptionParser::ParseError, ArgumentError, RegexpError, SystemCallError, Psych::Exception => e
       warn "ghostbuster: #{e.message}"
       1
     end

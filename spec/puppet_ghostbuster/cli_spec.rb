@@ -34,7 +34,7 @@ describe PuppetGhostbuster::CLI do
   it 'runs the executable and shows help without requiring paths' do
     output, error, status = Open3.capture3('bundle', 'exec', 'ghostbuster', '--help')
     expect(status.exitstatus).to eq(0)
-    expect(output).to include('--check', 'hiera_files', '--hiera-file', '--data-dir')
+    expect(output).to include('--check', 'hiera_files', '--hiera-file', '--data-dir', '--exclude')
     expect(error).to be_empty
   end
 
@@ -51,6 +51,52 @@ describe PuppetGhostbuster::CLI do
     File.write(File.join(data_dir, 'ignored.txt'), 'not Hiera data')
     ENV['HIERA_YAML_PATH'] = '/nonexistent/hiera.yaml'
     expect { expect(cli.run(args)).to eq(0) }.not_to output.to_stdout
+  end
+
+  context 'with exclusions' do
+    before do
+      File.write(File.join(data_dir, 'common.yaml'), "---\nkey: value\n")
+    end
+
+    {
+      'archive' => ['archive/unused.yaml', 'nested/archive/unused.yaml', '.hidden/archive/unused.yaml'],
+      '^nodes/test-.*\.yaml$' => ['nodes/test-one.yaml', 'nodes/test-two.yaml'],
+      'nested/archive' => ['nested/archive/unused.yaml', 'nested/archive/deep/unused.yaml'],
+      '\.yml$' => ['unused.yml', '.hidden/unused.yml'],
+      'archive|scratch' => ['archive/unused.yaml', 'scratch/unused.yaml', 'nested/scratch/unused.yaml'],
+    }.each do |pattern, paths|
+      it "excludes targets matching #{pattern}" do
+        paths.each do |path|
+          FileUtils.mkdir_p(File.dirname(File.join(data_dir, path)))
+          File.write(File.join(data_dir, path), "---\nkey: value\n")
+        end
+        expect { expect(cli.run([*args, '--exclude', pattern])).to eq(0) }.not_to output.to_stdout
+      end
+    end
+
+    it 'matches substrings in relative paths' do
+      File.write(File.join(data_dir, 'archive_other.yaml'), "---\nkey: value\n")
+      expect { expect(cli.run([*args, '--exclude', 'archive'])).to eq(0) }.not_to output.to_stdout
+    end
+
+    it 'supports directory boundaries to keep similar names' do
+      File.write(File.join(data_dir, 'archive_other.yaml'), "---\nkey: value\n")
+      expect { expect(cli.run([*args, '--exclude', '(^|/)archive/'])).to eq(1) }
+        .to output(/archive_other.yaml seems unused/).to_stdout
+    end
+
+    it 'reports when all targets have been excluded' do
+      expect { expect(cli.run([*args, '--exclude', '\.yaml$'])).to eq(1) }
+        .to output(/No files for hiera_files/).to_stderr
+    end
+
+    it 'requires a pattern after --exclude' do
+      expect { expect(cli.run([*args, '--exclude'])).to eq(1) }.to output(/missing argument: --exclude/).to_stderr
+    end
+
+    it 'rejects invalid regular expressions' do
+      expect { expect(cli.run([*args, '--exclude', '['])).to eq(1) }.to output(/ghostbuster:/).to_stderr
+    end
   end
 
   it 'returns success for a file used by an active node' do
