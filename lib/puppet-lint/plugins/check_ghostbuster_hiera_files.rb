@@ -1,3 +1,5 @@
+require 'puppet-ghostbuster/util'
+
 class PuppetLint::Checks
   # puppet-lint 5.1 filters YAML checks through a frozen allowlist.
   if const_defined?(:YAML_COMPATIBLE_CHECKS, false)
@@ -20,15 +22,16 @@ class PuppetLint::Checks
 end
 
 PuppetLint.new_check(:ghostbuster_hiera_files) do
+  def hiera_file
+    @hiera_file ||= begin
+      file = ENV.fetch('HIERA_YAML_PATH', false) ||
+             ['hiera.yaml', '/etc/puppetlabs/puppet/hiera.yaml'].find { |candidate| File.exist?(candidate) }
+      File.expand_path(file) if file
+    end
+  end
+
   def hiera
-    @hiera ||= if (hiera_file = ENV.fetch('HIERA_YAML_PATH', false))
-                 YAML.load_file(hiera_file)
-               else
-                 hiera = ['hiera.yaml', '/etc/puppetlabs/puppet/hiera.yaml'].filter_map do |hf|
-                   YAML.load_file(hf) if hf && File.exist?(hf)
-                 end
-                 hiera[0]
-               end
+    @hiera ||= YAML.load_file(hiera_file) if hiera_file
   end
 
   def default_datadir
@@ -36,7 +39,8 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
   end
 
   def hiera_datadir(hierarchy)
-    (hierarchy['datadir'] || default_datadir).chomp('/')
+    base = File.dirname(hiera_file)
+    PuppetGhostbuster::Util.absolute_path(hierarchy['datadir'] || default_datadir, base)
   end
 
   def hiera_data_file?(path)
@@ -48,10 +52,8 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
     return false unless hiera
 
     @data_dirs ||= hiera['hierarchy'].map { |h| hiera_datadir(h) }.uniq
-    # Match a data directory at the path start or after '/'.
-    # Regexp.union combines directory alternatives and escapes special characters.
-    # Example: ['data', 'private.d'] becomes %r{data|private\.d}.
-    path.match?(%r{(^|/)#{Regexp.union(@data_dirs)}/})
+    absolute_path = PuppetGhostbuster::Util.absolute_path(path)
+    @data_dirs.any? { |directory| absolute_path.start_with?("#{directory.chomp('/')}/") }
   end
 
   def hiera_patterns
@@ -62,7 +64,7 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
       ([*hierarchy['path']] + [*hierarchy['paths']]).each do |level|
         next if level.nil? || level.empty?
 
-        level = File.join(path_datadir, level)
+        level = PuppetGhostbuster::Util.absolute_path(level, path_datadir)
 
         # Extract the names inside %{...} placeholders.
         # Example: 'data/%{trusted.certname}/%{facts.os}.yaml' becomes ['certname', ['fact', 'os']].
@@ -72,7 +74,7 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
         # Example: 'data/%{trusted.certname}.yaml' becomes the regex source 'data/(.+)\.yaml'.
         escaped_level = Regexp.escape(level).gsub(/%\\\{[^}]+\\\}/, '(.+)')
 
-        patterns << { regex: Regexp.new(escaped_level), fields: fields }
+        patterns << { regex: Regexp.new("\\A#{escaped_level}\\z"), fields: fields }
       end
     end
 
@@ -111,8 +113,6 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
   end
 
   def check
-    # Provides the path of the file being analysed as it was provided to puppet-lint to the check plugins.
-    # path() is a method
     return unless path_in_datadirs?(path) && hiera_data_file?(path)
 
     puppetdb = PuppetGhostbuster::PuppetDB.new
@@ -120,7 +120,7 @@ PuppetLint.new_check(:ghostbuster_hiera_files) do
     matched_unsupported = false
 
     hiera_patterns.each do |pattern|
-      match = path.match(pattern[:regex])
+      match = PuppetGhostbuster::Util.absolute_path(path).match(pattern[:regex])
       next unless match
 
       if pattern[:fields].include?(nil)

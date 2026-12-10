@@ -1,6 +1,14 @@
 class PuppetGhostbuster
   class Util
     class << self
+      def environment_root
+        File.expand_path(PuppetLint.configuration.ghostbuster_environment_root || '.')
+      end
+
+      def absolute_path(path, base = environment_root)
+        File.expand_path(path, base)
+      end
+
       def manifests
         reference_files('**/manifests/**/*.pp')
       end
@@ -10,7 +18,7 @@ class PuppetGhostbuster
       end
 
       def reference_files(pattern)
-        root = PuppetLint.configuration.ghostbuster_environment_root || '.'
+        root = environment_root
         Dir.glob(pattern, base: root).map { |file| File.join(root, file) }.select { |file| File.file?(file) }
       end
 

@@ -29,6 +29,7 @@ describe PuppetGhostbuster::CLI do
   [false, true].each do |failure|
     context "when the linter #{failure ? 'fails' : 'succeeds'}" do
       let(:observed_roots) { [] }
+      let(:observed_directories) { [] }
 
       before do
         FileUtils.mkdir_p(File.join(environment, 'modules/foo/templates'))
@@ -38,6 +39,7 @@ describe PuppetGhostbuster::CLI do
         allow(PuppetLint::Bin).to receive(:new).and_return(linter)
         allow(linter).to receive(:run) do
           observed_roots << PuppetLint.configuration.ghostbuster_environment_root
+          observed_directories << Dir.pwd
           raise Errno::EACCES, 'test failure' if failure
 
           0
@@ -48,7 +50,7 @@ describe PuppetGhostbuster::CLI do
         original_directory = Dir.pwd
         expect { expect(described_class.new.run(['--check', 'templates', '--data-dir', environment])).to eq(failure ? 1 : 0) }
           .to output(failure ? /test failure/ : '').to_stderr
-        expect(observed_roots).to eq([environment])
+        expect([observed_roots, observed_directories]).to eq([[environment], [original_directory]])
         expect([PuppetLint.configuration.ghostbuster_environment_root, Dir.pwd]).to eq(['/previous/environment', original_directory])
       end
     end

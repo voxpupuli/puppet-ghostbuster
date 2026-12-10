@@ -1,3 +1,4 @@
+require 'puppet-ghostbuster/util'
 require 'puppet-ghostbuster/puppetdb'
 
 class PuppetLint::Checks
@@ -16,7 +17,8 @@ end
 
 PuppetLint.new_check(:ghostbuster_classes) do
   def check
-    return if path.match(%r{^\./(:?[^/]+/){2}?manifests/.+$}).nil?
+    path = PuppetGhostbuster::Util.absolute_path(self.path)
+    return if path.match(%r{/[^/]+/manifests/.+\.pp$}).nil?
 
     puppetdb = PuppetGhostbuster::PuppetDB.new
 

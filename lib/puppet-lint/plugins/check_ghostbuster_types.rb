@@ -1,3 +1,4 @@
+require 'puppet-ghostbuster/util'
 require 'puppet-ghostbuster/puppetdb'
 
 class PuppetLint::Checks
@@ -16,10 +17,11 @@ end
 
 PuppetLint.new_check(:ghostbuster_types) do
   def manifests
-    Dir.glob('./**/manifests/**/*.pp')
+    PuppetGhostbuster::Util.manifests
   end
 
   def check
+    path = PuppetGhostbuster::Util.absolute_path(self.path)
     m = path.match(%r{.*/[^/]+/lib/puppet/type/(.+)\.rb$})
     return if m.nil?
 

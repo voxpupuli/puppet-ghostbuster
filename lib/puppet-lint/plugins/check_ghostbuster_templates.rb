@@ -24,6 +24,7 @@ PuppetLint.new_check(:ghostbuster_templates) do
   end
 
   def check
+    path = PuppetGhostbuster::Util.absolute_path(self.path)
     m = path.match(%r{.*/([^/]+)/templates/(.+)$})
     return if m.nil?
 

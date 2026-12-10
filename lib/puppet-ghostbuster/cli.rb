@@ -48,8 +48,7 @@ class PuppetGhostbuster
       files.reject! { |file| options[:exclude].match?(file) } if options[:exclude]
       raise ArgumentError, "No files for #{options[:check]} found in #{data_dir}" if files.empty?
 
-      # Preserve Hiera datadir prefixes; other checks expect paths relative to the environment root starting with './'.
-      files = files.map { |file| (options[:check] == 'hiera_files') ? File.join(data_dir, file) : "./#{file}" }
+      files = files.map { |file| File.join(data_dir, file) }
 
       # Allow the file check through puppet-lint's YAML filter so YAML assets are not skipped.
       enable_yaml_assets if options[:check] == 'files'
@@ -62,8 +61,6 @@ class PuppetGhostbuster
                                      '--fail-on-warnings',
                                      *files,
                                    ])
-      return linter.run if options[:check] == 'hiera_files'
-
       run_in_environment(linter, data_dir)
     rescue OptionParser::ParseError, ArgumentError, RegexpError, SystemCallError, Psych::Exception => e
       warn "ghostbuster: #{e.message}"
@@ -75,7 +72,7 @@ class PuppetGhostbuster
     def run_in_environment(linter, root)
       previous_root = PuppetLint.configuration.ghostbuster_environment_root
       PuppetLint.configuration.ghostbuster_environment_root = root
-      Dir.chdir(root) { linter.run }
+      linter.run
     ensure
       PuppetLint.configuration.ghostbuster_environment_root = previous_root
     end
