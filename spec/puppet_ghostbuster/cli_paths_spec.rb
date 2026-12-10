@@ -26,6 +26,34 @@ describe PuppetGhostbuster::CLI do
     stub_const('PuppetLint::Checks::YAML_COMPATIBLE_CHECKS', PuppetLint::Checks::YAML_COMPATIBLE_CHECKS) if PuppetLint::Checks.const_defined?(:YAML_COMPATIBLE_CHECKS, false)
   end
 
+  [false, true].each do |failure|
+    context "when the linter #{failure ? 'fails' : 'succeeds'}" do
+      let(:observed_roots) { [] }
+
+      before do
+        FileUtils.mkdir_p(File.join(environment, 'modules/foo/templates'))
+        File.write(File.join(environment, 'modules/foo/templates/test.erb'), 'content')
+        PuppetLint.configuration.ghostbuster_environment_root = '/previous/environment'
+        linter = instance_double(PuppetLint::Bin)
+        allow(PuppetLint::Bin).to receive(:new).and_return(linter)
+        allow(linter).to receive(:run) do
+          observed_roots << PuppetLint.configuration.ghostbuster_environment_root
+          raise Errno::EACCES, 'test failure' if failure
+
+          0
+        end
+      end
+
+      it 'sets the selected root and restores the previous root and working directory' do
+        original_directory = Dir.pwd
+        expect { expect(described_class.new.run(['--check', 'templates', '--data-dir', environment])).to eq(failure ? 1 : 0) }
+          .to output(failure ? /test failure/ : '').to_stderr
+        expect(observed_roots).to eq([environment])
+        expect([PuppetLint.configuration.ghostbuster_environment_root, Dir.pwd]).to eq(['/previous/environment', original_directory])
+      end
+    end
+  end
+
   path_variants = [false, true].repeated_permutation(3).to_a
 
   {

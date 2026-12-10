@@ -53,7 +53,10 @@ bundle exec ghostbuster --check classes --data-dir /path/to/environment
 bundle exec ghostbuster --check templates --data-dir /path/to/environment
 ```
 
-These checks run from that environment root so reference searches include its manifests and templates.
+Manifest and template reference searches use the selected environment root, independently of the caller's working directory.
+The CLI restores the previous reference root after each run.
+When using the checks directly through Ruby, set `PuppetLint.configuration.ghostbuster_environment_root` to an absolute path.
+Without an explicit root, direct puppet-lint usage continues to search from the current working directory.
 They do not require a Hiera configuration.
 
 | Check | Selected files below `--data-dir` |
