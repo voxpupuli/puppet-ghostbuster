@@ -138,6 +138,12 @@ Find unused functions in Puppet manifests or templates.
 
 Find unused hiera files in PuppetDB.
 
+Each hierarchy entry uses its own `datadir`, falling back to `defaults.datadir` or `data` if neither is configured.
+Relative data directories are resolved against the directory containing the selected `hiera.yaml`.
+Only files inside those resolved directories are checked; matching a directory name elsewhere in a path is insufficient.
+For example, `/srv/environment/hiera.yaml` with `datadir: data` checks `/srv/environment/data/nodes/example.yaml`
+and ignores `/srv/other/data/nodes/example.yaml`.
+
 ### ghostbuster_templates
 
 Find unused templates in Puppet manifests.
