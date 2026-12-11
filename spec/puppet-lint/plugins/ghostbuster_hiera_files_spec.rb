@@ -210,7 +210,7 @@ describe 'ghostbuster_hiera_files' do
 
   context 'with normalized file paths' do
     let(:directory) { Dir.mktmpdir('ghostbuster [hiera paths] ') }
-    let(:datadir) { '../data' }
+    let(:hiera_config) { { 'defaults' => { 'datadir' => '../data' }, 'hierarchy' => [{ 'path' => hierarchy_path }] } }
     let(:hierarchy_path) { 'nodes/%{trusted.certname}.yaml' }
     let(:code) { "---\nkey: value\n" }
 
@@ -221,7 +221,7 @@ describe 'ghostbuster_hiera_files' do
       settings = PuppetLint.configuration.settings.dup
       previous_hiera_file = ENV.fetch('HIERA_YAML_PATH', nil)
       FileUtils.mkdir_p([config_directory, File.join(directory, 'elsewhere')])
-      File.write(hiera_file, { 'defaults' => { 'datadir' => datadir }, 'hierarchy' => [{ 'path' => hierarchy_path }] }.to_yaml)
+      File.write(hiera_file, hiera_config.to_yaml)
       PuppetLint.configuration.ghostbuster_environment_root = environment
       ENV['HIERA_YAML_PATH'] = hiera_file
       Dir.chdir(File.join(directory, 'elsewhere')) { example.run }
@@ -246,7 +246,7 @@ describe 'ghostbuster_hiera_files' do
     end
 
     context 'with an absolute datadir and input path' do
-      let(:datadir) { File.join(directory, 'environment/data') }
+      let(:hiera_config) { super().merge('defaults' => { 'datadir' => File.join(directory, 'environment/data') }) }
       let(:path) { File.join(directory, 'environment/data/nodes/unused.yaml') }
 
       it 'checks the file' do
@@ -254,7 +254,44 @@ describe 'ghostbuster_hiera_files' do
       end
     end
 
-    ['unrelated/data/nodes/unused.yaml', 'data/../elsewhere/unused.yaml', 'database/nodes/unused.yaml'].each do |input|
+    context 'without a configured default datadir' do
+      let(:hiera_config) { super().merge('defaults' => {}) }
+      let(:path) { 'config/data/nodes/unused.yaml' }
+
+      it 'resolves the implicit data directory against the configuration' do
+        expect(problems).to contain_warning("Hiera File #{path} seems unused")
+      end
+    end
+
+    context 'with a relative hierarchy datadir override' do
+      let(:hiera_config) { super().tap { |config| config['hierarchy'].first['datadir'] = '../private/./' } }
+      let(:path) { 'private/nodes/unused.yaml' }
+
+      it 'resolves the override against the configuration' do
+        expect(problems).to contain_warning("Hiera File #{path} seems unused")
+      end
+    end
+
+    context 'with a file in the overridden default datadir' do
+      let(:hiera_config) { super().tap { |config| config['hierarchy'].first['datadir'] = '../private/./' } }
+      let(:path) { 'data/nodes/unused.yaml' }
+
+      it 'ignores the default datadir when no hierarchy entry uses it' do
+        expect(problems).to be_empty
+        expect(PuppetGhostbuster::PuppetDB.client).not_to have_received(:request)
+      end
+    end
+
+    context 'with an absolute hierarchy datadir override' do
+      let(:hiera_config) { super().tap { |config| config['hierarchy'].first['datadir'] = File.join(directory, 'shared/data') } }
+      let(:path) { File.join(directory, 'shared/data/nodes/unused.yaml') }
+
+      it 'checks data outside the environment root' do
+        expect(problems).to contain_warning("Hiera File #{path} seems unused")
+      end
+    end
+
+    ['unrelated/data/nodes/unused.yaml', 'data/../elsewhere/unused.yaml', 'database/nodes/unused.yaml', 'data.yaml'].each do |input|
       context "with #{input}" do
         let(:path) { input }
 
